@@ -43,6 +43,7 @@ if !trusted {
       Add and enable: /usr/local/bin/dualsense-remote
       Then: launchctl kickstart -k gui/$(id -u)/com.amitellenbogen.dualsense-remote\n
     """, stderr)
+    fputs("[dualsense-remote] Running without Accessibility — all event synthesis will be a no-op until permission is granted and the service is restarted.\n", stderr)
 }
 
 let synth = EventSynth()

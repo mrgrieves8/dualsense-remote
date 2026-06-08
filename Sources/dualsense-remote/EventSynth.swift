@@ -1,6 +1,18 @@
 import AppKit
 import CoreGraphics
 
+enum KeyCode {
+    static let tab:        CGKeyCode = 48
+    static let escape:     CGKeyCode = 53
+    static let space:      CGKeyCode = 49
+    static let cmd:        CGKeyCode = 55
+    static let shift:      CGKeyCode = 56
+    static let leftArrow:  CGKeyCode = 123
+    static let rightArrow: CGKeyCode = 124
+    static let downArrow:  CGKeyCode = 125
+    static let upArrow:    CGKeyCode = 126
+}
+
 /// Wraps CGEvent synthesis for mouse + keyboard.
 /// Uses `.hidSystemState` — `.combinedSessionState` leaks ghost modifiers into
 /// the macOS app switcher, which breaks Cmd+Tab badly.
@@ -24,15 +36,12 @@ final class EventSynth {
 
     /// Move the cursor by (dx, dy). Uses a synthesized mouseMoved event rather
     /// than CGWarpMouseCursorPosition so that hover events fire correctly.
+    /// No bounds clamping — CGEvent handles out-of-range positions gracefully,
+    /// and clamping to the main display would trap the cursor on multi-monitor
+    /// setups where the pointer physically lives on a secondary display.
     func moveCursor(dx: CGFloat, dy: CGFloat) {
-        let bounds = CGDisplayBounds(CGMainDisplayID())
-        var x = currentPos.x + dx
-        var y = currentPos.y + dy
-        if x < bounds.minX { x = bounds.minX }
-        if x > bounds.maxX - 1 { x = bounds.maxX - 1 }
-        if y < bounds.minY { y = bounds.minY }
-        if y > bounds.maxY - 1 { y = bounds.maxY - 1 }
-        currentPos = CGPoint(x: x, y: y)
+        currentPos.x += dx
+        currentPos.y += dy
 
         if let ev = CGEvent(
             mouseEventSource: source,
@@ -112,27 +121,23 @@ final class EventSynth {
     /// is unreliable for app-switcher on Sonoma+ — the WindowServer needs to
     /// observe Cmd as a distinct keyDown before the Tab arrives.
     func cmdTab(reverse: Bool) {
-        let cmd: CGKeyCode = 55      // Left Command
-        let shift: CGKeyCode = 56    // Left Shift
-        let tab: CGKeyCode = 48
-
-        keyDown(cmd)
+        keyDown(KeyCode.cmd)
         usleep(1500)
         if reverse {
-            keyDown(shift, mods: .maskCommand)
+            keyDown(KeyCode.shift, mods: .maskCommand)
             usleep(1500)
-            keyDown(tab, mods: [.maskCommand, .maskShift])
+            keyDown(KeyCode.tab, mods: [.maskCommand, .maskShift])
             usleep(1500)
-            keyUp(tab, mods: [.maskCommand, .maskShift])
+            keyUp(KeyCode.tab, mods: [.maskCommand, .maskShift])
             usleep(1500)
-            keyUp(shift, mods: .maskCommand)
+            keyUp(KeyCode.shift, mods: .maskCommand)
             usleep(1500)
         } else {
-            keyDown(tab, mods: .maskCommand)
+            keyDown(KeyCode.tab, mods: .maskCommand)
             usleep(1500)
-            keyUp(tab, mods: .maskCommand)
+            keyUp(KeyCode.tab, mods: .maskCommand)
             usleep(1500)
         }
-        keyUp(cmd)
+        keyUp(KeyCode.cmd)
     }
 }

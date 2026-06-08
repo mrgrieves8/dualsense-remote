@@ -3,33 +3,38 @@ import Foundation
 
 /// Tracks whether spacebar is currently held for push-to-talk and ensures
 /// keyDown / keyUp are always balanced — even when focus changes mid-press.
+/// Uses a reference count so multiple concurrent PTT sources (cross + mic)
+/// can't shadow each other: releasing one source while the other is still
+/// physically held keeps the spacebar down.
 final class PTTGate {
-    private(set) var spaceIsDown: Bool = false
+    private var pressCount = 0
     private let synth: EventSynth
-    private let spaceKey: CGKeyCode = 49
 
     init(synth: EventSynth) {
         self.synth = synth
     }
 
     func press() {
-        guard !spaceIsDown else { return }
-        spaceIsDown = true
-        synth.keyDown(spaceKey)
+        pressCount += 1
+        if pressCount == 1 {
+            synth.keyDown(KeyCode.space)
+        }
     }
 
     func release() {
-        guard spaceIsDown else { return }
-        spaceIsDown = false
-        synth.keyUp(spaceKey)
+        guard pressCount > 0 else { return }
+        pressCount -= 1
+        if pressCount == 0 {
+            synth.keyUp(KeyCode.space)
+        }
     }
 
     /// Used when focus leaves the terminal mid-press — guarantees we don't
     /// leave a dangling spacebar held down in the next app.
     func forceRelease() {
-        if spaceIsDown {
-            spaceIsDown = false
-            synth.keyUp(spaceKey)
+        if pressCount > 0 {
+            pressCount = 0
+            synth.keyUp(KeyCode.space)
         }
     }
 }

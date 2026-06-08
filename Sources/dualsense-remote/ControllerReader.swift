@@ -12,6 +12,12 @@ final class ControllerReader {
     private weak var controller: GCController?
     private var timer: DispatchSourceTimer?
 
+    /// Dedicated serial queue for blocking key-synth calls (cmdTab, tapKey)
+    /// fired from button handlers. Keeps the 60Hz main-queue tick free of
+    /// usleep-driven jitter while modifier-heavy sequences run.
+    /// CGEvent APIs are thread-safe so dispatching off main is fine.
+    private let synthQueue = DispatchQueue(label: "com.amitellenbogen.dualsense-remote.synth")
+
     // Right stick state (sampled in element handler, applied in tick).
     private var rsX: Float = 0
     private var rsY: Float = 0
@@ -92,13 +98,13 @@ final class ControllerReader {
 
     private func bind(_ gc: GCController) {
         if controller === gc { return }
-        controller = gc
         print("[dualsense-remote] Controller connected: \(gc.vendorName ?? "unknown")")
 
         guard let gp = gc.extendedGamepad else {
             print("[dualsense-remote] Controller has no extendedGamepad profile; ignoring.")
             return
         }
+        controller = gc
 
         // Per-element handlers — `extendedGamepad.valueChangedHandler` fires for
         // EVERY element and gives us less context, so we bind individuals.
@@ -120,27 +126,43 @@ final class ControllerReader {
             guard let self else { return }
             if pressed {
                 // Cmd+Opt+Right → next Chrome tab.
-                self.synth.tapKey(124, mods: [.maskCommand, .maskAlternate])
+                self.synthQueue.async { [weak self] in
+                    self?.synth.tapKey(KeyCode.rightArrow, mods: [.maskCommand, .maskAlternate])
+                }
             }
         }
         gp.leftShoulder.valueChangedHandler = { [weak self] _, _, pressed in
             guard let self else { return }
             if pressed {
                 // Cmd+Opt+Left → prev Chrome tab.
-                self.synth.tapKey(123, mods: [.maskCommand, .maskAlternate])
+                self.synthQueue.async { [weak self] in
+                    self?.synth.tapKey(KeyCode.leftArrow, mods: [.maskCommand, .maskAlternate])
+                }
             }
         }
         gp.buttonY.valueChangedHandler = { [weak self] _, _, pressed in
             guard let self else { return }
-            if pressed { self.synth.cmdTab(reverse: false) }
+            if pressed {
+                self.synthQueue.async { [weak self] in
+                    self?.synth.cmdTab(reverse: false)
+                }
+            }
         }
         gp.buttonX.valueChangedHandler = { [weak self] _, _, pressed in
             guard let self else { return }
-            if pressed { self.synth.cmdTab(reverse: true) }
+            if pressed {
+                self.synthQueue.async { [weak self] in
+                    self?.synth.cmdTab(reverse: true)
+                }
+            }
         }
         gp.buttonB.valueChangedHandler = { [weak self] _, _, pressed in
             guard let self else { return }
-            if pressed { self.synth.tapKey(53) } // Escape
+            if pressed {
+                self.synthQueue.async { [weak self] in
+                    self?.synth.tapKey(KeyCode.escape)
+                }
+            }
         }
         gp.buttonA.valueChangedHandler = { [weak self] _, _, pressed in
             guard let self else { return }
@@ -330,10 +352,10 @@ final class ControllerReader {
     private func tapArrow(_ k: ArrowKey) {
         let code: CGKeyCode
         switch k {
-        case .up:    code = 126
-        case .down:  code = 125
-        case .left:  code = 123
-        case .right: code = 124
+        case .up:    code = KeyCode.upArrow
+        case .down:  code = KeyCode.downArrow
+        case .left:  code = KeyCode.leftArrow
+        case .right: code = KeyCode.rightArrow
         }
         synth.tapKey(code)
     }
