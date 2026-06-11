@@ -1,7 +1,10 @@
 import AppKit
-import ApplicationServices
 import GameController
 import Foundation
+
+// Disable stdout buffering so log lines appear in the file immediately
+// rather than being held in the C stdio block buffer until it fills (4KB).
+setbuf(stdout, nil)
 
 // MARK: - --probe mode
 
@@ -34,29 +37,22 @@ if CommandLine.arguments.contains("--probe") {
 
 // MARK: - Normal startup
 
-let options = [kAXTrustedCheckOptionPrompt.takeRetainedValue() as String: true]
-let trusted = AXIsProcessTrustedWithOptions(options as CFDictionary)
-if !trusted {
-    fputs("""
-    [dualsense-remote] Accessibility NOT granted.
-      System Settings → Privacy & Security → Accessibility
-      Add and enable: /usr/local/bin/dualsense-remote
-      Then: launchctl kickstart -k gui/$(id -u)/com.amitellenbogen.dualsense-remote\n
-    """, stderr)
-    fputs("[dualsense-remote] Running without Accessibility — all event synthesis will be a no-op until permission is granted and the service is restarted.\n", stderr)
-}
+// Accessibility is required for CGEvent synthesis but AXIsProcessTrustedWithOptions
+// is unreliable for ad-hoc signed LaunchAgent daemons on macOS 26+.
+// Grant manually: System Settings → Privacy & Security → Accessibility → /usr/local/bin/dualsense-remote
+// Verify it works by moving the right stick and watching the cursor.
+
+// Initialise NSApplication properly so GCController delivers input callbacks
+// in the background. Bare RunLoop.main.run() skips AppKit event processing
+// which the GameController framework depends on for HID report dispatch.
+let app = NSApplication.shared
+app.setActivationPolicy(.prohibited)  // no Dock icon, no menu bar
 
 let synth = EventSynth()
-let pttGate = PTTGate(synth: synth)
-let monitor = AppMonitor(pttGate: pttGate)
-let reader = ControllerReader(synth: synth, monitor: monitor, pttGate: pttGate)
+let reader = ControllerReader(synth: synth)
 reader.start()
 
-// Keep strong references alive for the lifetime of the process.
-_ = synth
-_ = pttGate
-_ = monitor
-_ = reader
+_ = synth; _ = reader
 
 DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
     if GCController.controllers().isEmpty {
@@ -64,5 +60,14 @@ DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
     }
 }
 
+let isAccessible = AXIsProcessTrustedWithOptions(nil as CFDictionary?)
+if isAccessible {
+    fputs("[dualsense-remote] Accessibility: GRANTED — event synthesis active.\n", stderr)
+} else {
+    fputs("[dualsense-remote] Accessibility: NOT GRANTED — events will be no-ops.\n", stderr)
+    fputs("  System Settings → Privacy & Security → Accessibility → add DualSense Remote\n", stderr)
+    fputs("  Then: launchctl kickstart -k gui/\(getuid())/com.amitellenbogen.dualsense-remote\n", stderr)
+}
+
 print("[dualsense-remote] Running. Ctrl-C to stop.")
-RunLoop.main.run()
+app.run()

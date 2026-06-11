@@ -4,7 +4,7 @@
 <dict>
   <key>Label</key><string>com.amitellenbogen.dualsense-remote</string>
   <key>ProgramArguments</key>
-  <array><string>/usr/local/bin/dualsense-remote</string></array>
+  <array><string>/Users/amitellenbogen/Applications/DualSenseRemote.app/Contents/MacOS/dualsense-remote</string></array>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key>
   <dict><key>SuccessfulExit</key><false/><key>Crashed</key><true/></dict>

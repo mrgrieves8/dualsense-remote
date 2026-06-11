@@ -3,7 +3,8 @@ set -e
 
 LABEL="com.amitellenbogen.dualsense-remote"
 PLIST_NAME="${LABEL}.plist"
-INSTALL_PATH="/usr/local/bin/dualsense-remote"
+BUNDLE_DIR="${HOME}/Applications/DualSenseRemote.app"
+BUNDLE_BIN="${BUNDLE_DIR}/Contents/MacOS/dualsense-remote"
 LAUNCH_AGENTS_DIR="${HOME}/Library/LaunchAgents"
 LOGS_DIR="${HOME}/Library/Logs"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -13,16 +14,20 @@ echo "==> Building dualsense-remote (release)..."
 cd "${PROJECT_DIR}"
 swift build -c release
 
-echo "==> Installing binary to ${INSTALL_PATH}..."
-sudo install -m 755 \
-  "${PROJECT_DIR}/.build/release/dualsense-remote" \
-  "${INSTALL_PATH}"
+echo "==> Installing into app bundle..."
+# Bundle gives TCC a stable CFBundleIdentifier to key grants against,
+# solving the ad-hoc signature invalidation problem with plain CLT binaries.
+mkdir -p "${BUNDLE_DIR}/Contents/MacOS"
+cp -f "${PROJECT_DIR}/.build/release/dualsense-remote" "${BUNDLE_BIN}"
+cp -f "${SCRIPT_DIR}/../bundle/DualSenseRemote.app/Contents/Info.plist" \
+      "${BUNDLE_DIR}/Contents/Info.plist"
 
-echo "==> Ad-hoc signing binary..."
-# Critical: codesign after every install.
-# A plain copy/overwrite changes the inode, which invalidates TCC grants.
-# Ad-hoc signing re-anchors the identity so existing grants remain valid.
-codesign --force --sign - "${INSTALL_PATH}"
+echo "==> Signing app bundle..."
+codesign --force --deep --sign - "${BUNDLE_DIR}"
+
+echo "==> Also installing to /usr/local/bin for --probe / manual use..."
+sudo cp -f "${PROJECT_DIR}/.build/release/dualsense-remote" /usr/local/bin/dualsense-remote
+sudo codesign --force --sign - --identifier "com.amitellenbogen.dualsense-remote" /usr/local/bin/dualsense-remote
 
 echo "==> Installing LaunchAgent plist..."
 mkdir -p "${LAUNCH_AGENTS_DIR}"
@@ -39,30 +44,21 @@ launchctl bootout "${GUI_UID}/${LABEL}" 2>/dev/null || true
 echo "==> Loading LaunchAgent..."
 launchctl bootstrap "${GUI_UID}" "${LAUNCH_AGENTS_DIR}/${PLIST_NAME}"
 
-echo "==> Enabling LaunchAgent..."
+echo "==> Enabling and starting LaunchAgent..."
 launchctl enable "${GUI_UID}/${LABEL}"
-
-echo "==> Starting LaunchAgent..."
 launchctl kickstart -k "${GUI_UID}/${LABEL}"
 
 echo ""
 echo "======================================================"
-echo " dualsense-remote is now running as a LaunchAgent."
+echo " DualSense Remote installed at:"
+echo " ${BUNDLE_DIR}"
 echo "======================================================"
 echo ""
-echo "IMPORTANT: Grant the following permissions in"
-echo "System Settings > Privacy & Security:"
+echo "Grant permissions in System Settings > Privacy & Security:"
+echo "  1. Accessibility     → add 'DualSense Remote'"
+echo "  2. Input Monitoring  → add 'DualSense Remote'"
 echo ""
-echo "  1. Accessibility"
-echo "     Add: /usr/local/bin/dualsense-remote"
-echo ""
-echo "  2. Input Monitoring"
-echo "     Add: /usr/local/bin/dualsense-remote"
-echo ""
-echo "After granting permissions, the agent will restart"
-echo "automatically (KeepAlive is on). Or restart manually:"
-echo ""
-echo "  launchctl kickstart -k ${GUI_UID}/${LABEL}"
+echo "The app will appear as 'DualSense Remote' in those lists."
+echo "After granting, restart: launchctl kickstart -k ${GUI_UID}/${LABEL}"
 echo ""
 echo "Logs: ${LOGS_DIR}/dualsense-remote.log"
-echo ""

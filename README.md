@@ -27,19 +27,32 @@ Use a PS5 DualSense controller as a productivity remote on macOS. The right stic
 
 ## Build & Install
 
+### First-time setup
+
 ```sh
-# One-time setup: build, install, and load the LaunchAgent
+# 1. Create a persistent code-signing certificate (run once)
+bash scripts/create-signing-cert.sh
+
+# 2. Build, install, and load the LaunchAgent
 bash scripts/install-launchagent.sh
 ```
 
-The script will:
+`install-launchagent.sh` will:
 1. Build the release binary (`swift build -c release`)
 2. Install it to `/usr/local/bin/dualsense-remote` (requires `sudo`)
-3. Ad-hoc sign the binary (preserves TCC grants — see below)
+3. Sign the binary with the local cert (or ad-hoc if cert not found)
 4. Copy the plist to `~/Library/LaunchAgents/`
 5. Load and start the LaunchAgent
 
-Re-run the script any time you rebuild to update the running binary.
+### Rebuilding
+
+After the first install, use `reinstall.sh` for subsequent builds:
+
+```sh
+bash scripts/reinstall.sh
+```
+
+This builds, updates the `.app bundle` in `~/Applications/DualSenseRemote.app`, re-signs, reinstalls the binary, and restarts the agent.
 
 ## Permissions
 
@@ -58,9 +71,11 @@ launchctl kickstart -k gui/$(id -u)/com.amitellenbogen.dualsense-remote
 
 macOS ties TCC grants to the file's code signature and inode. A plain `cp` or `swift build` into the same path changes the inode, which silently revokes the grants and leaves the daemon unable to post events or read HID input.
 
-The install script works around this by running `codesign --force --sign -` after every install. Ad-hoc signing re-establishes a stable identity so existing grants remain valid. **Always use `scripts/install-launchagent.sh` instead of copying the binary manually.**
+The recommended fix is to create a persistent local signing certificate once with `scripts/create-signing-cert.sh`. This gives the binary a stable identity across rebuilds so TCC grants are never revoked. **Always use `reinstall.sh` instead of copying the binary manually.**
 
-If you do end up with revoked grants, reset them and re-grant in System Settings:
+Without the certificate, the scripts fall back to ad-hoc signing (`-`), which means TCC grants must be re-added in System Settings after each rebuild.
+
+If you end up with revoked grants, reset and re-grant in System Settings:
 
 ```sh
 tccutil reset Accessibility com.amitellenbogen.dualsense-remote
