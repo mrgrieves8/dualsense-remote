@@ -13,16 +13,23 @@ Use a PS5 DualSense controller as a productivity remote on macOS. The right stic
 | Button | Action |
 |---|---|
 | Right stick | Mouse cursor |
-| R2 | Left click |
-| L2 | Right click |
-| R1 | Next tab (Chrome) |
-| L1 | Previous tab (Chrome) |
-| Triangle | Next app (Cmd+Tab) |
-| Square | Previous app (Cmd+Shift+Tab) |
-| Cross / X | Push-to-talk (spacebar, terminal only) |
-| Mic button | Push-to-talk (secondary) |
+| R1 | Left click (hold); double/triple-tap for multi-click |
+| L1 | Right click (hold) |
+| L2 | Cmd modifier (hold) |
+| R2 | Shift modifier (hold) |
+| Cross / X | Spacebar (hold to repeat) |
 | Circle | Escape |
-| Dpad ↑ / ↓ | Scroll up / down |
+| Square | Tab |
+| Triangle | Enter |
+| Dpad ↑ | F4 |
+| Dpad ↓ | Scroll mode (hold, then use right stick) |
+| Dpad ← | Backspace (hold to repeat) |
+| Dpad → | Option modifier (hold) |
+| L3 (left stick click) | Cmd+C |
+| R3 (right stick click) | Cmd+V |
+| Share / Create | `/` (slash — triggers Claude Code slash commands) |
+| Options / Start | Dictation (Fn double-tap) |
+| PS button | Types "Claude" |
 | Left stick | Arrow keys |
 
 ## Build & Install
@@ -82,24 +89,6 @@ tccutil reset Accessibility com.amitellenbogen.dualsense-remote
 tccutil reset ListenEvent com.amitellenbogen.dualsense-remote
 ```
 
-## Customizing Push-to-Talk Terminals
-
-Push-to-talk (Cross / Mic button → spacebar) only fires when the frontmost app is in the PTT allowlist. The default list includes Terminal, iTerm2, Alacritty, and Kitty.
-
-To add an app, put its bundle identifier on its own line in:
-
-```
-~/.config/dualsense-remote/ptt-allowlist.txt
-```
-
-Example:
-
-```
-com.github.wez.wezterm
-com.googlecode.iterm2
-```
-
-The file is read on startup; restart the agent after editing.
 
 ## Logs
 
