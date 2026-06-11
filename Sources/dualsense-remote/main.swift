@@ -66,7 +66,7 @@ if isAccessible {
 } else {
     fputs("[dualsense-remote] Accessibility: NOT GRANTED — events will be no-ops.\n", stderr)
     fputs("  System Settings → Privacy & Security → Accessibility → add DualSense Remote\n", stderr)
-    fputs("  Then: launchctl kickstart -k gui/\(getuid())/com.amitellenbogen.dualsense-remote\n", stderr)
+    fputs("  Then: launchctl kickstart -k gui/\(getuid())/com.mrgrieves8.dualsense-remote\n", stderr)
 }
 
 print("[dualsense-remote] Running. Ctrl-C to stop.")

@@ -71,7 +71,7 @@ The binary needs two TCC grants. Open **System Settings > Privacy & Security** a
 After granting permissions, the LaunchAgent restarts automatically (KeepAlive is enabled). If it does not, restart it manually:
 
 ```sh
-launchctl kickstart -k gui/$(id -u)/com.amitellenbogen.dualsense-remote
+launchctl kickstart -k gui/$(id -u)/com.mrgrieves8.dualsense-remote
 ```
 
 ## TCC Gotcha: Rebuilding Invalidates Permission Grants
@@ -85,8 +85,8 @@ Without the certificate, the scripts fall back to ad-hoc signing (`-`), which me
 If you end up with revoked grants, reset and re-grant in System Settings:
 
 ```sh
-tccutil reset Accessibility com.amitellenbogen.dualsense-remote
-tccutil reset ListenEvent com.amitellenbogen.dualsense-remote
+tccutil reset Accessibility com.mrgrieves8.dualsense-remote
+tccutil reset ListenEvent com.mrgrieves8.dualsense-remote
 ```
 
 
@@ -107,11 +107,11 @@ swift run dualsense-remote --probe
 ## Stopping / Unloading
 
 ```sh
-launchctl bootout gui/$(id -u)/com.amitellenbogen.dualsense-remote
+launchctl bootout gui/$(id -u)/com.mrgrieves8.dualsense-remote
 ```
 
 To prevent it from starting at login, also remove the plist:
 
 ```sh
-rm ~/Library/LaunchAgents/com.amitellenbogen.dualsense-remote.plist
+rm ~/Library/LaunchAgents/com.mrgrieves8.dualsense-remote.plist
 ```

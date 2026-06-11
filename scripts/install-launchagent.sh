@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 
-LABEL="com.amitellenbogen.dualsense-remote"
+LABEL="com.mrgrieves8.dualsense-remote"
 PLIST_NAME="${LABEL}.plist"
 BUNDLE_DIR="${HOME}/Applications/DualSenseRemote.app"
 BUNDLE_BIN="${BUNDLE_DIR}/Contents/MacOS/dualsense-remote"
@@ -27,11 +27,28 @@ codesign --force --deep --sign - "${BUNDLE_DIR}"
 
 echo "==> Also installing to /usr/local/bin for --probe / manual use..."
 sudo cp -f "${PROJECT_DIR}/.build/release/dualsense-remote" /usr/local/bin/dualsense-remote
-sudo codesign --force --sign - --identifier "com.amitellenbogen.dualsense-remote" /usr/local/bin/dualsense-remote
+sudo codesign --force --sign - --identifier "${LABEL}" /usr/local/bin/dualsense-remote
 
 echo "==> Installing LaunchAgent plist..."
 mkdir -p "${LAUNCH_AGENTS_DIR}"
-cp "${SCRIPT_DIR}/${PLIST_NAME}" "${LAUNCH_AGENTS_DIR}/${PLIST_NAME}"
+cat > "${LAUNCH_AGENTS_DIR}/${PLIST_NAME}" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>${LABEL}</string>
+  <key>ProgramArguments</key>
+  <array><string>${BUNDLE_BIN}</string></array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key>
+  <dict><key>SuccessfulExit</key><false/><key>Crashed</key><true/></dict>
+  <key>ThrottleInterval</key><integer>5</integer>
+  <key>StandardOutPath</key><string>${LOGS_DIR}/dualsense-remote.log</string>
+  <key>StandardErrorPath</key><string>${LOGS_DIR}/dualsense-remote.log</string>
+  <key>ProcessType</key><string>Interactive</string>
+</dict>
+</plist>
+PLIST
 
 echo "==> Creating log directory..."
 mkdir -p "${LOGS_DIR}"

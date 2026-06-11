@@ -7,7 +7,7 @@ final class ControllerReader {
 
     private weak var controller: GCController?
     private var timer: DispatchSourceTimer?
-    private let synthQueue = DispatchQueue(label: "com.amitellenbogen.dualsense-remote.synth")
+    private let synthQueue = DispatchQueue(label: "com.mrgrieves8.dualsense-remote.synth")
 
     // Analog axes (polled each tick)
     private var rsX: Float = 0

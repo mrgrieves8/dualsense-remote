@@ -20,8 +20,8 @@ cp -f .build/release/dualsense-remote "${BUNDLE}/Contents/MacOS/dualsense-remote
 cp -f bundle/DualSenseRemote.app/Contents/Info.plist "${BUNDLE}/Contents/Info.plist"
 codesign --force --deep --sign "$SIGN_ID" "${BUNDLE}"
 sudo cp -f .build/release/dualsense-remote /usr/local/bin/dualsense-remote
-sudo codesign --force --sign "$SIGN_ID" --identifier "com.amitellenbogen.dualsense-remote" /usr/local/bin/dualsense-remote
-launchctl kickstart -k gui/$(id -u)/com.amitellenbogen.dualsense-remote
+sudo codesign --force --sign "$SIGN_ID" --identifier "com.mrgrieves8.dualsense-remote" /usr/local/bin/dualsense-remote
+launchctl kickstart -k gui/$(id -u)/com.mrgrieves8.dualsense-remote
 echo "Done. Checking log in 3s..."
 sleep 3
-tail -5 /Users/amitellenbogen/Library/Logs/dualsense-remote.log
+tail -5 "${HOME}/Library/Logs/dualsense-remote.log"
